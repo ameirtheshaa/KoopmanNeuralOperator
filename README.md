@@ -1,75 +1,86 @@
 # DynamicalOperator
 
-A deep learning framework for learning dynamical systems using Koopman operator theory and neural networks.
+A PyTorch framework for learning dynamical systems with Koopman-inspired spectral neural operators.
 
-## Overview
+## Repository layout
 
-DynamicalOperator is a PyTorch-based implementation of a neural operator framework that combines spectral methods with deep learning to learn and predict the evolution of dynamical systems. The framework is designed to effectively handle both 1D and 2D dynamical systems by leveraging the power of Koopman operator theory.
+| Path | Purpose |
+|------|---------|
+| `src/dynamical_operator/` | Installable package (`DynamicalOperator` and submodules) |
+| `examples/` | Longer demos (e.g. Lorenz training script) |
+| `tests/` | Pytest suite (fast operator/network smoke tests) |
+| `docs/` | Layout map, agent instructions detail, recorded test runs |
+| `AGENTS.md` | **Required reading for automated agents** (README updates + work log) |
+| `WORK_LOG.md` | Append-only style log of substantive changes |
 
-The key insight of this approach is to transform complex nonlinear dynamics into a linear representation in a higher-dimensional space, where prediction becomes more tractable.
-
-## Features
-
-- **Spectral Methods**: Efficient computation in Fourier space for modeling dynamical systems
-- **Neural Operators**: Combines neural networks with operator learning
-- **Encoder-Decoder Architecture**: Transforms data to and from a latent space where the dynamics are more easily modeled
-- **1D and 2D Support**: Handles both one-dimensional and two-dimensional spatial domains
-- **Autoregressive Prediction**: Capable of long-term forecasting through autoregressive prediction
+Canonical directory map: [`docs/FILE_LAYOUT.md`](docs/FILE_LAYOUT.md).
 
 ## Installation
 
+From the repository root (editable install recommended for development):
+
 ```bash
-git clone https://github.com/yourusername/dynamical-operator.git
-cd dynamical-operator
 pip install -r requirements.txt
+pip install -e ".[dev]"
 ```
 
+Runtime dependencies are declared in `pyproject.toml` and mirrored in `requirements.txt`. Development/testing uses `requirements-dev.txt` or the `[dev]` extra.
+
+## Tests
+
+```bash
+pytest
+```
+
+The suite exercises forward passes for 1D/2D spectral operators and dynamical networks without running a full training loop. For a full training demo, see **Examples** below.
+
+Last recorded verification output: [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
+
 ## Usage
-
-The basic usage pattern follows these steps:
-
-1. Prepare your time-series data
-2. Initialize the DynamicalOperator with appropriate parameters
-3. Train the model
-4. Generate predictions
-
-### Example with Lorenz System
 
 ```python
 import torch
 from dynamical_operator import DynamicalOperator
 
-# Assuming 'data' is a tensor with shape [num_samples, features, height, time]
-# where height can be 1 for 1D systems
-
-# Initialize model
+# data: [num_samples, features, height, time]; height may be 1 for 1D systems
 model = DynamicalOperator(
     training_data=data,
-    time_horizon=50,             # Input sequence length
-    latent_dim=32,               # Latent dimension size
-    fourier_modes=16,            # Number of Fourier modes to use
-    iterations=8,                # Number of operator iterations
-    device='cuda',               # 'cuda' or 'cpu'
-    architecture='DNO1d',        # 'DNO1d' or 'DNO2d'
-    batch_size=32,               # Batch size for training
-    epochs=50                    # Number of training epochs
+    time_horizon=50,
+    latent_dim=32,
+    fourier_modes=16,
+    iterations=8,
+    device="cuda",  # or "cpu"
+    architecture="1dKNO",  # or "2dKNO"
+    batch_size=32,
+    epochs=50,
 )
 
-# Generate predictions
 predictions = model.generate_predictions()
 ```
 
-For a complete working example, see the provided `lorenz_test.py` script.
+Architectures are selected with `architecture="1dKNO"` or `"2dKNO"` (see `src/dynamical_operator/core.py`).
 
-## Mathematical Background
+**Tensor shapes:** For `DynamicalNetwork1D`, the reconstruction path preserves the input layout `[batch, features, 1, time]`; the prediction path squeezes the singleton spatial dimension internally, so forward returns `(prediction, reconstruction)` with `prediction.shape == [batch, features, time]` and `reconstruction.shape == input.shape`. The `2dKNO` path keeps `[batch, features, height, width, time]`-style layouts consistent end to end—size your spatial grid so Fourier mode counts do not exceed what `rfft2` provides on those axes.
 
-This implementation is based on Koopman operator theory, which provides a way to transform nonlinear dynamical systems into linear operators in a higher-dimensional space. The key steps are:
+## Examples
 
-1. **Encoding**: Transform the input data to a higher-dimensional latent space
-2. **Spectral Evolution**: Apply a learned operator in Fourier space to evolve the system
-3. **Decoding**: Transform the evolved state back to the original space
+**Lorenz attractor demo** (training + plots; slower than pytest):
 
-By learning this process from data, the model can capture complex dynamical behaviors and make accurate predictions.
+```bash
+pip install -e .
+PYTHONPATH=src python examples/lorenz_demo.py
+```
+
+Artifacts are written under `lorenz_results/` by default.
+
+## For agents and maintainers
+
+- Follow [`AGENTS.md`](AGENTS.md): update this README when you add code or change behavior, append `WORK_LOG.md`, and refresh `docs/TEST_RESULTS.md` after verification runs you rely on.
+- Extended workflow notes: [`docs/AGENTS_INSTRUCTIONS.md`](docs/AGENTS_INSTRUCTIONS.md).
+
+## Mathematical background
+
+This implementation uses an encoder–decoder together with a learnable spectral operator in Fourier space so nonlinear dynamics can be represented and stepped forward in latent space.
 
 ## Citation
 
@@ -78,18 +89,14 @@ If you use this code in your research, please cite:
 ```
 @misc{DynamicalOperator2025,
   author = {Ameir Shaa, Claude Guet},
-  title = {Koopman Nueral Operator: Neural Operators for Learning Dynamical Systems in context of Fusion Sciences},
-  <!-- year = {2025}, -->
-  <!-- publisher = {GitHub}, -->
-  <!-- journal = {PRX}, -->
-  <!-- howpublished = {\url{https://github.com/yourusername/dynamical-operator}} -->
+  title = {Koopman Neural Operator: Neural Operators for Learning Dynamical Systems in context of Fusion Sciences},
 }
 ```
 
 ## License
 
-MIT
+MIT — see [`LICENSE`](LICENSE).
 
 ## Acknowledgements
 
-This project draws inspiration from developments in neural operators, Koopman theory, and deep learning for dynamical systems.
+Inspired by neural operators, Koopman theory, and deep learning for dynamical systems.

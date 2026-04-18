@@ -1,4 +1,4 @@
-# Import our DynamicalOperator class
+# Import our DynamicalOperator package (install with pip install -e . from repo root)
 from dynamical_operator import DynamicalOperator
 
 import os

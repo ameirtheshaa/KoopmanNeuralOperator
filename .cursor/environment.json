@@ -1,0 +1,8 @@
+{
+  "name": "Python 3.12 + project venv",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "install": "bash .cursor/install-project-venv.sh"
+}
